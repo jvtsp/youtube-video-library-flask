@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Clone LAN</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Video.js CSS -->
+    <link href="https://vjs.zencdn.net/8.6.1/video-js.css" rel="stylesheet">
+
+    <!-- Custom Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        youtube: {
+                            red: '#FF0000',
+                            dark: '#0f0f0f',
+                            darker: '#0a0a0a',
+                            card: '#212121',
+                            hover: '#3f3f3f',
+                            text: '#f1f1f1',
+                            gray: '#aaaaaa',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f0f0f;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f3f;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Video.js custom theme */
+        .video-js {
+            font-family: 'Roboto', sans-serif;
+        }
+
+        .video-js .vjs-big-play-button {
+            background-color: rgba(255, 0, 0, 0.8);
+            border: none;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            line-height: 80px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .video-js .vjs-big-play-button:hover {
+            background-color: rgba(255, 0, 0, 1);
+        }
+
+        .video-js .vjs-control-bar {
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+            height: 40px;
+        }
+
+        .video-js .vjs-play-progress,
+        .video-js .vjs-volume-level {
+            background-color: #FF0000;
+        }
+
+        .video-js .vjs-slider:focus {
+            box-shadow: none;
+        }
+
+        /* Thumbnail placeholder */
+        .thumbnail-placeholder {
+            background: linear-gradient(135deg, #3f3f3f 0%, #212121 100%);
+        }
+
+        /* Card hover animation */
+        .video-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .video-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Loading animation */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .animate-pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Spin animation */
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        /* Modal animation */
+        .modal-enter {
+            animation: modalIn 0.3s ease-out;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Processing shimmer effect */
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        .thumbnail-processing {
+            background: linear-gradient(90deg, #212121 25%, #3f3f3f 50%, #212121 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body class="bg-youtube-dark text-youtube-text min-h-screen">
+
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-youtube-darker border-b border-gray-800">
+        <div class="container mx-auto px-4 h-14 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center gap-1 cursor-pointer" onclick="showHome()">
+                <svg class="w-8 h-8 text-youtube-red" viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                        d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
+                </svg>
+                <span class="text-xl font-bold tracking-tight">YouTube <span class="text-youtube-red">LAN</span></span>
+            </div>
+
+            <!-- Search (decorative) -->
+            <div class="hidden md:flex flex-1 max-w-xl mx-8">
+                <div class="flex w-full">
+                    <input type="text" placeholder="Pesquisar"
+                        class="w-full px-4 py-2 bg-youtube-dark border border-gray-700 rounded-l-full focus:outline-none focus:border-blue-500 text-sm">
+                    <button
+                        class="px-6 bg-youtube-card border border-l-0 border-gray-700 rounded-r-full hover:bg-youtube-hover">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status & Info -->
+            <div class="flex items-center gap-4">
+                <!-- Processing Status -->
+                <div id="processingStatus" class="hidden items-center gap-2 text-yellow-400 text-sm">
+                    <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                        </circle>
+                        <path class="opacity-75" fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                        </path>
+                    </svg>
+                    <span id="processingText">Processando...</span>
+                </div>
+
+                <!-- Video Count -->
+                <div class="text-youtube-gray text-sm">
+                    <span id="videoCount">0 vídeos</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pt-20 pb-8 px-4 md:px-8">
+
+        <!-- Loading State -->
+        <div id="loadingState" class="container mx-auto">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <!-- Skeleton Cards -->
+                <template id="skeletonTemplate">
+                    <div class="animate-pulse">
+                        <div class="aspect-video bg-youtube-card rounded-xl mb-3"></div>
+                        <div class="h-4 bg-youtube-card rounded w-3/4 mb-2"></div>
+                        <div class="h-3 bg-youtube-card rounded w-1/2"></div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Video Grid -->
+        <div id="videoGrid" class="container mx-auto hidden">
+            <div id="videoContainer"
+                class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <!-- Video cards will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="container mx-auto hidden">
+            <div class="flex flex-col items-center justify-center py-20">
+                <svg class="w-24 h-24 text-youtube-gray mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <h2 class="text-2xl font-semibold mb-2">Nenhum vídeo encontrado</h2>
+                <p class="text-youtube-gray text-center max-w-md">
+                    Adicione arquivos .mp4 ou .mkv na pasta configurada no servidor para começar a assistir.
+                </p>
+            </div>
+        </div>
+
+        <!-- Scanning State (shown when no videos yet but processing) -->
+        <div id="scanningState" class="container mx-auto hidden">
+            <div class="flex flex-col items-center justify-center py-20">
+                <svg class="w-16 h-16 text-yellow-400 mb-6 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                    </path>
+                </svg>
+                <h2 class="text-2xl font-semibold mb-2">Escaneando vídeos...</h2>
+                <p class="text-youtube-gray text-center max-w-md">
+                    Aguarde enquanto os vídeos são descobertos e as thumbnails são geradas.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Video Player Modal -->
+    <div id="playerModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/95" onclick="closePlayer()"></div>
+        <div class="relative h-full flex flex-col">
+            <!-- Close Button -->
+            <button onclick="closePlayer()"
+                class="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/50 hover:bg-black/70 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- Video Container -->
+            <div class="flex-1 flex items-center justify-center p-4 md:p-8">
+                <div class="w-full max-w-6xl modal-enter">
+                    <video id="videoPlayer" class="video-js vjs-big-play-centered vjs-fluid" controls preload="metadata"
+                        data-setup='{"playbackRates": [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]}'>
+                    </video>
+
+                    <!-- Video Title -->
+                    <h2 id="playerTitle" class="mt-4 text-xl md:text-2xl font-semibold"></h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video.js Script -->
+    <script src="https://vjs.zencdn.net/8.6.1/video.min.js"></script>
+
+    <script>
+        // State
+        let videos = [];
+        let player = null;
+        let pollInterval = null;
+        let lastCompletedCount = 0;
+        let isFirstLoad = true;
+
+        // DOM Elements
+        const loadingState = document.getElementById('loadingState');
+        const videoGrid = document.getElementById('videoGrid');
+        const videoContainer = document.getElementById('videoContainer');
+        const emptyState = document.getElementById('emptyState');
+        const scanningState = document.getElementById('scanningState');
+        const playerModal = document.getElementById('playerModal');
+        const playerTitle = document.getElementById('playerTitle');
+        const videoCount = document.getElementById('videoCount');
+        const processingStatus = document.getElementById('processingStatus');
+        const processingText = document.getElementById('processingText');
+
+        // Initialize skeleton loading
+        function showSkeletons() {
+            const container = loadingState.querySelector('.grid');
+            const template = document.getElementById('skeletonTemplate');
+            container.innerHTML = '';
+            for (let i = 0; i < 10; i++) {
+                container.appendChild(template.content.cloneNode(true));
+            }
+        }
+
+        // Format file size
+        function formatSize(bytes) {
+            const units = ['B', 'KB', 'MB', 'GB'];
+            let size = bytes;
+            let unitIndex = 0;
+            while (size >= 1024 && unitIndex < units.length - 1) {
+                size /= 1024;
+                unitIndex++;
+            }
+            return `${size.toFixed(1)} ${units[unitIndex]}`;
+        }
+
+        // Create video card
+        function createVideoCard(video) {
+            const card = document.createElement('div');
+            card.className = 'video-card cursor-pointer group';
+            card.id = `video-${video.id}`;
+            card.onclick = () => playVideo(video);
+
+            const isProcessing = video.thumbnail_status === 'pending' || video.thumbnail_status === 'processing';
+            const thumbnailSrc = video.has_thumbnail
+                ? `/thumbnail/${video.id}`
+                : '';
+
+            card.innerHTML = `
+                <div class="relative aspect-video rounded-xl overflow-hidden mb-3 bg-youtube-card">
+                    ${video.has_thumbnail
+                    ? `<img src="${thumbnailSrc}" alt="${video.name}" 
+                               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                               loading="lazy">`
+                    : isProcessing
+                        ? `<div class="thumbnail-processing w-full h-full flex items-center justify-center">
+                                   <svg class="w-10 h-10 text-youtube-gray animate-spin" fill="none" viewBox="0 0 24 24">
+                                       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                   </svg>
+                               </div>`
+                        : `<div class="thumbnail-placeholder w-full h-full flex items-center justify-center">
+                                   <svg class="w-16 h-16 text-youtube-gray" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                   </svg>
+                               </div>`
+                }
+                    <!-- Play overlay -->
+                    <div class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div class="w-14 h-14 rounded-full bg-youtube-red flex items-center justify-center">
+                            <svg class="w-6 h-6 ml-1" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <!-- Extension badge -->
+                    <span class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/80 rounded text-xs font-medium">
+                        ${video.extension.toUpperCase().slice(1)}
+                    </span>
+                </div>
+                <div class="flex gap-3">
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-medium text-sm line-clamp-2 group-hover:text-youtube-red transition-colors">${video.name}</h3>
+                        <p class="text-youtube-gray text-xs mt-1">${formatSize(video.size)}</p>
+                    </div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Update processing status indicator
+        function updateStatusIndicator(status) {
+            if (status.is_processing) {
+                processingStatus.classList.remove('hidden');
+                processingStatus.classList.add('flex');
+                const remaining = status.pending;
+                processingText.textContent = `Processando ${remaining} vídeo${remaining !== 1 ? 's' : ''}...`;
+            } else {
+                processingStatus.classList.add('hidden');
+                processingStatus.classList.remove('flex');
+            }
+        }
+
+        // Load videos
+        async function loadVideos() {
+            if (isFirstLoad) {
+                showSkeletons();
+                loadingState.classList.remove('hidden');
+            }
+
+            videoGrid.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            scanningState.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/videos');
+                videos = await response.json();
+
+                loadingState.classList.add('hidden');
+
+                if (videos.length === 0) {
+                    // Check if we're still processing (scanning)
+                    const status = await fetch('/api/status').then(r => r.json());
+                    if (status.is_processing) {
+                        scanningState.classList.remove('hidden');
+                    } else {
+                        emptyState.classList.remove('hidden');
+                    }
+                    videoCount.textContent = '0 vídeos';
+                    return;
+                }
+
+                videoContainer.innerHTML = '';
+                videos.forEach(video => {
+                    videoContainer.appendChild(createVideoCard(video));
+                });
+
+                videoGrid.classList.remove('hidden');
+                videoCount.textContent = `${videos.length} vídeo${videos.length !== 1 ? 's' : ''}`;
+
+                isFirstLoad = false;
+
+            } catch (error) {
+                console.error('Failed to load videos:', error);
+                loadingState.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            }
+        }
+
+        // Poll for updates
+        async function pollForUpdates() {
+            try {
+                const status = await fetch('/api/status').then(r => r.json());
+
+                // Update status indicator
+                updateStatusIndicator(status);
+
+                // If new videos completed, refresh just the changed cards or full grid
+                if (status.completed > lastCompletedCount || status.total !== videos.length) {
+                    await loadVideos();
+                    lastCompletedCount = status.completed;
+                }
+
+                // Stop polling when done
+                if (!status.is_processing && pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                    console.log('[Poll] Processing complete, stopped polling');
+                }
+            } catch (error) {
+                console.error('Poll failed:', error);
+            }
+        }
+
+        // Start polling
+        function startPolling() {
+            if (!pollInterval) {
+                pollInterval = setInterval(pollForUpdates, 2000);
+                console.log('[Poll] Started polling for updates');
+            }
+        }
+
+        // Play video
+        function playVideo(video) {
+            playerModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            playerTitle.textContent = video.name;
+
+            // Initialize or update Video.js player
+            if (!player) {
+                player = videojs('videoPlayer', {
+                    controls: true,
+                    autoplay: true,
+                    preload: 'metadata',
+                    fluid: true,
+                    playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
+                    controlBar: {
+                        volumePanel: { inline: false },
+                        children: [
+                            'playToggle',
+                            'volumePanel',
+                            'currentTimeDisplay',
+                            'timeDivider',
+                            'durationDisplay',
+                            'progressControl',
+                            'playbackRateMenuButton',
+                            'fullscreenToggle'
+                        ]
+                    }
+                });
+            }
+
+            // Set video source
+            const type = video.extension === '.mp4' ? 'video/mp4' : 'video/webm';
+            player.src({ type: type, src: `/video/${video.id}` });
+            player.play();
+        }
+
+        // Close player
+        function closePlayer() {
+            if (player) {
+                player.pause();
+            }
+            playerModal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Show home
+        function showHome() {
+            closePlayer();
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !playerModal.classList.contains('hidden')) {
+                closePlayer();
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadVideos();
+
+            // Check status and start polling if needed
+            const status = await fetch('/api/status').then(r => r.json());
+            lastCompletedCount = status.completed;
+            updateStatusIndicator(status);
+
+            if (status.is_processing) {
+                startPolling();
+            }
+        });
+    </script>
+</body>
+
+</html>
