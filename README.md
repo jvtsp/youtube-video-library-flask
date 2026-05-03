@@ -1,8 +1,14 @@
 # YouTube Video Library Flask
 
-Aplicacao local para catalogar e assistir videos em uma rede local. O app escaneia uma pasta de videos, registra metadados em SQLite e gera thumbnails em segundo plano.
+Local video library app with FastAPI, SQLite and FFmpeg.
 
-## Tecnologias
+PT-BR: app local para catalogar e assistir videos em uma rede local, mantido como projeto de estudo.
+
+## Overview
+
+This project scans a local video folder, stores metadata in SQLite and serves a simple browser interface for watching and organizing videos on a local network.
+
+## Stack
 
 - Python
 - FastAPI
@@ -11,32 +17,39 @@ Aplicacao local para catalogar e assistir videos em uma rede local. O app escane
 - FFmpeg
 - Jinja2
 
-## Como executar
+## Architecture
 
-Instale as dependencias:
+- `app.py` exposes the web application.
+- `database.py` handles local SQLite persistence.
+- `templates/` contains the HTML views.
+- FFmpeg is used for media metadata and thumbnails.
+
+## Setup
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Garanta que o FFmpeg esteja instalado e disponivel no PATH.
+Install FFmpeg and update `VIDEO_PATH` in `app.py` for your local media folder.
 
-No arquivo `app.py`, ajuste `VIDEO_PATH` para a pasta local onde estao seus videos:
-
-```python
-VIDEO_PATH = r"D:/"
-```
-
-Execute:
+## Usage
 
 ```bash
-python app.py
+uvicorn app:app --reload
 ```
 
-## Observacoes
+Open the local URL in a browser and scan your configured video folder.
 
-Arquivos locais como `videos.db` e a pasta `thumbnails/` nao entram no repositorio. Eles sao gerados durante o uso.
+## Project Status
 
-## Status
+`study`
 
-Projeto de estudo para FastAPI, streaming local, persistencia leve e processamento em background.
+This is a supporting project that shows practical FastAPI, SQLite and media-processing work.
+
+## Roadmap
+
+- Move path configuration to environment variables.
+- Add sample screenshots.
+- Add a small smoke test for app startup.
